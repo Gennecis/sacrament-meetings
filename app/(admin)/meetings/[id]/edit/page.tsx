@@ -7,6 +7,7 @@ import { getMeetingById } from "@/lib/meetings-db";
 
 export const metadata: Metadata = {
   title: "Edit Meeting",
+  description: "Update the program for a Riverside Ward sacrament meeting.",
 };
 
 export default async function EditMeetingPage(props: PageProps<"/meetings/[id]/edit">) {

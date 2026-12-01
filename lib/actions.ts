@@ -2,7 +2,9 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { AuthError } from "next-auth";
 import { z } from "zod";
+import { auth, signIn } from "@/auth";
 import { addMeeting, deleteMeeting as removeMeeting, updateMeeting as saveMeeting } from "./meetings-db";
 
 const name = (label: string) =>
@@ -145,8 +147,37 @@ const duplicateDateState = (values: MeetingFormValues): State => ({
   values,
 });
 
+/** Server Actions can be called directly, so each one checks for a session itself. */
+async function isSignedIn() {
+  const session = await auth();
+  return !!session?.user;
+}
+
+const signedOutState = (values: MeetingFormValues): State => ({
+  message: "You are no longer signed in. Sign in again to save this meeting.",
+  values,
+});
+
+export async function authenticate(prevState: string | undefined, formData: FormData): Promise<string | undefined> {
+  try {
+    await signIn("credentials", formData);
+  } catch (error) {
+    if (error instanceof AuthError) {
+      switch (error.type) {
+        case "CredentialsSignin":
+          return "Invalid email or password.";
+        default:
+          return "Something went wrong. Please try again later.";
+      }
+    }
+    throw error; // re-throw so Next.js can handle the redirect
+  }
+}
+
 export async function createMeeting(prevState: State, formData: FormData): Promise<State> {
   const values = readForm(formData);
+  if (!(await isSignedIn())) return signedOutState(values);
+
   const validatedFields = validate(values);
 
   if (!validatedFields.success) {
@@ -171,6 +202,8 @@ export async function createMeeting(prevState: State, formData: FormData): Promi
 
 export async function updateMeeting(id: number, prevState: State, formData: FormData): Promise<State> {
   const values = readForm(formData);
+  if (!(await isSignedIn())) return signedOutState(values);
+
   const validatedFields = validate(values);
 
   if (!validatedFields.success) {
@@ -199,6 +232,8 @@ export async function updateMeeting(id: number, prevState: State, formData: Form
 }
 
 export async function deleteMeeting(id: number) {
+  if (!(await isSignedIn())) redirect("/login");
+
   try {
     await removeMeeting(id);
   } catch (error) {

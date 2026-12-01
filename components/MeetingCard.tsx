@@ -5,9 +5,11 @@ import type { SacramentMeeting } from "@/lib/types";
 
 interface MeetingCardProps {
   meeting: SacramentMeeting;
+  /** True for a signed-in bishopric member, who can edit and delete. */
+  canManage: boolean;
 }
 
-export default function MeetingCard({ meeting }: MeetingCardProps) {
+export default function MeetingCard({ meeting, canManage }: MeetingCardProps) {
   const speakerCount = meeting.speakers.filter((item) => item.type === "speaker").length;
   const dateLabel = formatMeetingDate(meeting.date);
 
@@ -34,15 +36,17 @@ export default function MeetingCard({ meeting }: MeetingCardProps) {
           <dd>{speakerCount === 0 ? "None scheduled" : speakerCount}</dd>
         </div>
       </dl>
-      <div className="mt-4 flex gap-4 border-t border-line pt-3 text-sm print:hidden">
-        <Link
-          href={`/meetings/${meeting.id}/edit`}
-          className="font-medium text-brand hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
-        >
-          Edit<span className="sr-only"> meeting on {dateLabel}</span>
-        </Link>
-        <DeleteMeetingButton id={meeting.id} label={dateLabel} />
-      </div>
+      {canManage && (
+        <div className="mt-4 flex gap-4 border-t border-line pt-3 text-sm print:hidden">
+          <Link
+            href={`/meetings/${meeting.id}/edit`}
+            className="font-medium text-brand hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+          >
+            Edit<span className="sr-only"> meeting on {dateLabel}</span>
+          </Link>
+          <DeleteMeetingButton id={meeting.id} label={dateLabel} />
+        </div>
+      )}
     </article>
   );
 }
